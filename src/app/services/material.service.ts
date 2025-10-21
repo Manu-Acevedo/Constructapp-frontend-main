@@ -52,4 +52,3 @@ export class MaterialService {
     return this.http.get<Material[]>(`${this.apiUrl}/search`, { params });
   }
 }
-
