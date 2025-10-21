@@ -116,3 +116,4 @@ export class MaterialComponent implements OnInit {
     this.router.navigate(['/materials/new']);
   }
 }
+
