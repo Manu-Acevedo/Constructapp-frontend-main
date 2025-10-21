@@ -1,0 +1,177 @@
+<div class="container-fluid mt-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <!-- Encabezado -->
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">
+          <i class="fas fa-{{ isEdit ? 'edit' : 'plus' }} me-2"></i>
+          {{ isEdit ? 'Editar' : 'Nuevo' }} Material
+        </h2>
+        <button class="btn btn-outline-secondary" (click)="onCancel()">
+          <i class="fas fa-arrow-left me-1"></i>Volver
+        </button>
+      </div>
+
+      <!-- Estado de carga -->
+      <div *ngIf="isLoading" class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Cargando...</span>
+        </div>
+        <p class="mt-2">Cargando...</p>
+      </div>
+
+      <!-- Estado de error -->
+      <div *ngIf="errorMessage && !isLoading" class="alert alert-danger" role="alert">
+        {{ errorMessage }}
+        <button class="btn btn-sm btn-outline-danger ms-2" (click)="isEdit ? loadMaterial(materialId!) : loadSuppliers()">
+          Reintentar
+        </button>
+      </div>
+
+      <!-- Formulario -->
+      <form *ngIf="!isLoading" [formGroup]="materialForm" (ngSubmit)="onSubmit()" class="card material-form-card">
+        <div class="card-header bg-primary text-white">
+          <h5 class="card-title mb-0">
+            <i class="fas fa-info-circle me-2"></i>
+            Información del Material
+          </h5>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <!-- Nombre -->
+            <div class="col-md-6 mb-3">
+              <label for="name" class="form-label">
+                Nombre del Material <span class="text-danger">*</span>
+              </label>
+              <input type="text" class="form-control" id="name" formControlName="name"
+                     [class.is-invalid]="name?.invalid && name?.touched"
+                     placeholder="Ingrese el nombre del material">
+              <div class="invalid-feedback">
+                {{ getFieldError('name') }}
+              </div>
+              <div class="form-text">
+                Mínimo 2 caracteres, máximo 100. Solo letras, números y guiones.
+              </div>
+            </div>
+
+            <!-- Proveedor -->
+            <div class="col-md-6 mb-3">
+              <label for="supplier" class="form-label">
+                Proveedor <span class="text-danger">*</span>
+              </label>
+              <select class="form-select" id="supplier" formControlName="supplier"
+                      [class.is-invalid]="supplier?.invalid && supplier?.touched">
+                <option value="">Seleccione un proveedor</option>
+                <option *ngFor="let supplier of suppliers" [ngValue]="supplier">
+                  {{ supplier.name }} - {{ supplier.ruc }}
+                </option>
+              </select>
+              <div class="invalid-feedback">
+                {{ getFieldError('supplier') }}
+              </div>
+            </div>
+          </div>
+
+          <!-- Descripción -->
+          <div class="mb-3">
+            <label for="description" class="form-label">Descripción</label>
+            <textarea class="form-control" id="description" formControlName="description"
+                      rows="3" placeholder="Descripción opcional del material"
+                      [class.is-invalid]="description?.errors?.['maxlength'] && description?.touched"></textarea>
+            <div class="invalid-feedback">
+              {{ getFieldError('description') }}
+            </div>
+            <div class="form-text">
+              Máximo 500 caracteres. Caracteres restantes: {{ 500 - (description?.value?.length || 0) }}
+            </div>
+          </div>
+
+          <div class="row">
+            <!-- Precio Unitario -->
+            <div class="col-md-4 mb-3">
+              <label for="unitPrice" class="form-label">
+                Precio Unitario (S/) <span class="text-danger">*</span>
+              </label>
+              <div class="input-group">
+                <span class="input-group-text">S/</span>
+                <input type="number" class="form-control" id="unitPrice" formControlName="unitPrice"
+                       step="0.01" min="0.01" placeholder="0.00"
+                       [class.is-invalid]="unitPrice?.invalid && unitPrice?.touched">
+              </div>
+              <div class="invalid-feedback">
+                {{ getFieldError('unitPrice') }}
+              </div>
+            </div>
+
+            <!-- Stock Actual -->
+            <div class="col-md-4 mb-3">
+              <label for="stockQuantity" class="form-label">
+                Stock Actual <span class="text-danger">*</span>
+              </label>
+              <input type="number" class="form-control" id="stockQuantity" formControlName="stockQuantity"
+                     min="0" placeholder="0"
+                     [class.is-invalid]="stockQuantity?.invalid && stockQuantity?.touched">
+              <div class="invalid-feedback">
+                {{ getFieldError('stockQuantity') }}
+              </div>
+            </div>
+
+            <!-- Stock Mínimo -->
+            <div class="col-md-4 mb-3">
+              <label for="minStock" class="form-label">
+                Stock Mínimo <span class="text-danger">*</span>
+              </label>
+              <input type="number" class="form-control" id="minStock" formControlName="minStock"
+                     min="0" placeholder="0"
+                     [class.is-invalid]="minStock?.invalid && minStock?.touched">
+              <div class="invalid-feedback">
+                {{ getFieldError('minStock') }}
+              </div>
+            </div>
+          </div>
+
+          <!-- Stock Alert -->
+          <div *ngIf="stockQuantity?.value !== null && minStock?.value !== null"
+               class="alert stock-alert"
+               [class.alert-danger]="stockQuantity?.value < minStock?.value"
+               [class.alert-warning]="stockQuantity?.value === minStock?.value"
+               [class.alert-info]="stockQuantity?.value > minStock?.value">
+            <i class="fas fa-{{ stockQuantity?.value < minStock?.value ? 'exclamation-triangle' :
+                              stockQuantity?.value === minStock?.value ? 'info-circle' : 'check-circle' }} me-1"></i>
+            <span *ngIf="stockQuantity?.value < minStock?.value">
+              <strong>Alerta:</strong> El stock actual está por debajo del stock mínimo.
+            </span>
+            <span *ngIf="stockQuantity?.value === minStock?.value">
+              <strong>Precaución:</strong> El stock actual es igual al stock mínimo.
+            </span>
+            <span *ngIf="stockQuantity?.value > minStock?.value">
+              <strong>Estado:</strong> Stock dentro de los parámetros normales.
+            </span>
+          </div>
+        </div>
+
+        <!-- Pie de página -->
+        <div class="card-footer bg-light">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <span class="text-muted form-required-text">
+                Campos marcados con <span class="text-danger">*</span> son obligatorios
+              </span>
+            </div>
+            <div class="btn-group">
+              <button type="button" class="btn btn-secondary" (click)="onCancel()">
+                <i class="fas fa-times me-1"></i>Cancelar
+              </button>
+              <button type="submit" class="btn btn-primary"
+                      [disabled]="materialForm.invalid || isSubmitting">
+                <span *ngIf="isSubmitting" class="spinner-border spinner-border-sm me-1"></span>
+                <i *ngIf="!isSubmitting" class="fas fa-{{ isEdit ? 'save' : 'check' }} me-1"></i>
+                {{ isSubmitting ? 'Guardando...' : (isEdit ? 'Actualizar' : 'Crear') }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
